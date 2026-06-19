@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syroco vs Concurrence</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600&display=swap');
+  :root {
+    --navy: #003B5D;
+    --navy-deep: #081E43;
+    --orange: #E65E30;
+    --ink: #1A202C;
+    --ink-muted: #4A5568;
+    --ink-subtle: #7C8A99;
+    --surface: #FFFFFF;
+    --surface-soft: #F6F7FA;
+    --border: #BBD0DE;
+    --green: #18A957;
+    --green-light: #EAF7EF;
+    --red: #D93025;
+    --red-light: #FEF0EF;
+    --amber: #F4B860;
+    --amber-light: #FEF7EA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Roboto', sans-serif;
+    background: #EEF2F7;
+    color: var(--ink);
+    padding: 36px 32px 60px;
+    min-width: 900px;
+  }
+  .page-header {
+    background: var(--navy-deep);
+    border-radius: 10px;
+    padding: 28px 32px 24px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .page-header::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--orange);
+  }
+  .eyebrow { font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--orange); margin-bottom: 8px; }
+  .page-header h1 { font-size: 24px; font-weight: 500; color: #fff; line-height: 1.25; margin-bottom: 8px; }
+  .page-header p { font-size: 13px; color: rgba(255,255,255,0.55); font-weight: 300; }
+  .legend { display: flex; gap: 24px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-muted); }
+  .legend-icon { font-size: 16px; line-height: 1; }
+  .table-wrap { border-radius: 10px; box-shadow: 0 4px 16px -4px rgba(8,30,67,0.16); overflow: hidden; border: 1px solid var(--border); background: var(--surface); margin-bottom: 32px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr:first-child { background: var(--navy-deep); }
+  thead tr:first-child th { padding: 16px 18px 12px; text-align: left; font-weight: 400; font-size: 12px; color: rgba(255,255,255,0.5); border-right: 1px solid rgba(255,255,255,0.07); vertical-align: bottom; }
+  thead tr:first-child th:last-child { border-right: none; }
+  thead tr:first-child th.th-syroco { background: rgba(230,94,48,0.18); border-right: 1px solid rgba(230,94,48,0.3); }
+  .th-logo { font-size: 15px; font-weight: 600; color: #fff; display: block; margin-bottom: 2px; }
+  .th-logo-syroco { color: var(--orange); font-size: 16px; }
+  .th-tag { display: inline-block; font-size: 10px; font-weight: 400; color: rgba(255,255,255,0.4); margin-top: 2px; }
+  tr.cat-row td { background: var(--surface-soft); padding: 9px 18px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--navy); border-top: 2px solid var(--border); border-bottom: 1px solid var(--border); }
+  tbody tr.data-row { border-bottom: 1px solid var(--border); }
+  tbody tr.data-row:hover td { background: #F0F5F9; }
+  tbody tr.data-row:hover td.syroco-col { background: rgba(230,94,48,0.07); }
+  td { padding: 14px 18px; vertical-align: middle; border-right: 1px solid var(--border); font-size: 13px; line-height: 1.45; }
+  td:last-child { border-right: none; }
+  td.feat { color: var(--navy); font-weight: 500; font-size: 13px; min-width: 200px; background: var(--surface); }
+  td.feat .feat-sub { display: block; font-size: 11px; font-weight: 300; color: var(--ink-subtle); margin-top: 2px; line-height: 1.35; }
+  td.syroco-col { background: rgba(230,94,48,0.04); border-right: 1px solid rgba(230,94,48,0.2); min-width: 200px; }
+  td.syroco-col .cell-text { font-size: 12px; color: var(--ink); margin-top: 4px; display: block; }
+  td.comp-col { min-width: 150px; vertical-align: top; }
+  td.comp-col .cell-text { font-size: 11px; color: var(--ink-muted); margin-top: 4px; display: block; }
+  .icon-wrap { display: flex; align-items: center; gap: 8px; }
+  .icon { font-size: 18px; flex-shrink: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; }
+  .chip-yes { background: var(--green-light); color: #146B3A; }
+  .chip-no  { background: var(--red-light); color: #9B1D16; }
+  .chip-partial { background: var(--amber-light); color: #7A5200; }
+  .kpi { font-size: 16px; font-weight: 600; color: var(--orange); display: block; margin-bottom: 1px; }
+  .note { font-size: 10px; color: var(--ink-subtle); font-style: italic; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  footer { margin-top: 18px; font-size: 11px; color: var(--ink-subtle); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .brand-tag { font-weight: 600; color: var(--navy); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="eyebrow">Competitive Positioning — Syroco</div>
+  <h1>Syroco vs. StormGeo &middot; ABB SPOS &middot; BOSS (VPS) &middot; ZeroNorth</h1>
+  <p>Comparaison feature-by-feature &mdash; sources : sites officiels concurrents + Notion Competitive Battlecards &mdash; Juin 2026</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><span class="legend-icon">&#x2705;</span> Disponible / Fort</div>
+  <div class="legend-item"><span class="legend-icon">&#x274C;</span> Absent / Faible</div>
+  <div class="legend-item"><span class="legend-icon">&#x26A1;</span> Partiel / Limit&eacute;</div>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%"><span class="th-logo" style="color:rgba(255,255,255,0.3)">Fonctionnalit&eacute;</span></th>
+      <th class="th-syroco" style="width:22%">
+        <span class="th-logo th-logo-syroco">&#10022; Syroco</span>
+        <span class="th-tag">EfficientShip / Syroco Live</span>
+      </th>
+      <th style="width:14.5%">
+        <span class="th-logo">StormGeo</span>
+        <span class="th-tag">Voyage Intelligence</span>
+      </th>
+      <th style="width:14.5%">
+        <span class="th-logo">ABB SPOS</span>
+        <span class="th-tag">ex-DTN, acqu. 2024</span>
+      </th>
+      <th style="width:14.5%">
+        <span class="th-logo">BOSS (VPS)</span>
+        <span class="th-tag">Voyage management</span>
+      </th>
+      <th style="width:14.5%">
+        <span class="th-logo">ZeroNorth</span>
+        <span class="th-tag">Voyage optimisation</span>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+
+    <!-- CAT 1 -->
+    <tr class="cat-row"><td colspan="6">Technologie &amp; mod&egrave;le navire</td></tr>
+
+    <tr class="data-row">
+      <td class="feat">3D Digital Twin
+        <span class="feat-sub">Mod&egrave;le physique du navire (hydro, a&eacute;ro, propulsion, op&eacute;rations)</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">Jumeau num&eacute;rique physique complet, sp&eacute;cifique &agrave; chaque navire. Mod&egrave;les CFD recalibr&eacute;s en continu avec donn&eacute;es r&eacute;elles.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">Partiel</span></div>
+        <span class="cell-text">Mod&egrave;les de perf navire via partenariat Bearing AI (juin 2025) et int&eacute;gration Kongsberg Vessel Insight. Pas de digital twin physique propri&eacute;taire natif.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">Partiel</span></div>
+        <span class="cell-text">SPOS int&egrave;gre caract&eacute;ristiques navire et conditions de chargement pour le voyage planning (via OCTOPUS). Pas de digital twin physique autonome.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x274C;</span></div>
+        <span class="cell-text">Mod&egrave;les de performance via donn&eacute;es noon et capteurs. Pas de digital twin physique.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x274C;</span></div>
+        <span class="cell-text">Fuel models ML (1,2 Md de data points). Pas de digital twin physique : approche data-driven, pas physique.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Donn&eacute;es haute fr&eacute;quence
+        <span class="feat-sub">Capteurs bord : RPM, couple, d&eacute;bit, tirant d'eau</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">5&ndash;15 min</span></div>
+        <span class="cell-text">Ingestion continue capteurs + AIS + m&eacute;t&eacute;o. Recalibration en temps r&eacute;el du mod&egrave;le navire.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">Via partenaires</span></div>
+        <span class="cell-text">HFD disponible via Kongsberg Vessel Insight, Danelec, Alfa Laval (partenariats). Non natif : n&eacute;cessite hardware tiers. D&eacute;ploiement croissant (225+ navires turcs, G2 Ocean 120 navires).</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">Partiel</span></div>
+        <span class="cell-text">SPOS s'appuie sur forecast m&eacute;t&eacute;o et caract&eacute;ristiques navire. Fleetguard pour monitoring. HFD non central dans l'offre.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">Noon + sensors</span></div>
+        <span class="cell-text">Donn&eacute;es noon + capteurs disponibles. Performance analysis moteur/h&eacute;lice/coque. Pas de recalibration temps r&eacute;el du mod&egrave;le navire.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">En d&eacute;veloppement</span></div>
+        <span class="cell-text">HFD lanc&eacute; en ao&ucirc;t 2025 pour pr&eacute;-remplir les noon reports. Hardware "ZeroNorth Onboard" (2024). Pas de recalibration continu du mod&egrave;le voyage via HFD.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Recalibration automatique
+        <span class="feat-sub">Le mod&egrave;le se met &agrave; jour avec les donn&eacute;es op&eacute;rationnelles</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Continue</span></div>
+        <span class="cell-text">Self-learning : chaque voyage enrichit et affine le mod&egrave;le physique du navire.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Mod&egrave;les AI (Bearing AI) s'am&eacute;liorent via data historique. Pas de recalibration physique continue en temps r&eacute;el.</span>
+      </td>
+      <td class="comp-col"><div class="icon-wrap"><span class="icon">&#x274C;</span></div><span class="cell-text">Pas de recalibration automatique document&eacute;e.</span></td>
+      <td class="comp-col"><div class="icon-wrap"><span class="icon">&#x274C;</span></div><span class="cell-text">Analyse post-voyage. Pas de recalibration continue.</span></td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Fuel models ML appris sur 1,2 Md data points. Pas de recalibration physique navire &agrave; chaque voyage.</span>
+      </td>
+    </tr>
+
+    <!-- CAT 2 -->
+    <tr class="cat-row"><td colspan="6">Optimisation voyage</td></tr>
+
+    <tr class="data-row">
+      <td class="feat">Voyage Briefing
+        <span class="feat-sub">Plan pr&eacute;-d&eacute;part optimis&eacute; (route, vitesse, trim)</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">Recommandations compl&egrave;tes avant appareillage : route, RPM, trim, ETA optimis&eacute;s sur la physique r&eacute;elle du navire.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Onboard voyage planning + routing advisory int&eacute;gr&eacute;s. Speed optimization et briefing &eacute;missions inclus. Solide.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">SPOS : voyage planning avec int&eacute;gration m&eacute;t&eacute;o, caract&eacute;ristiques navire et ETA. Routeguard : service conseil onshore.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Voyage planning avec weather routing et dynamic speed scheduling. Pr&eacute;-voyage disponible. Economies document&eacute;es ~3-5%.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Advanced route planning avec comparaison multi-routes, bunker, &eacute;missions. Solide sur la partie commerciale / charterparty.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Dynamic Routing
+        <span class="feat-sub">Recalcul continu de la route en cours de voyage</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Continu</span></div>
+        <span class="cell-text">Route recalcul&eacute;e en permanence sur la physique r&eacute;elle du navire + conditions. Recommandation actionnable pour le capitaine.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Dynamic routing avec mise &agrave; jour m&eacute;t&eacute;o continue et speed optimization. Objectifs multiples (fuel, safety, schedule). Pas de physique navire recalibr&eacute;e.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">M&eacute;t&eacute;o focus</span></div>
+        <span class="cell-text">SPOS : updates m&eacute;t&eacute;o + Optimal Speed Routing. Principalement m&eacute;t&eacute;o-centr&eacute;, pas de recalibration physique navire.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span><span class="chip chip-partial">Monitoring + alertes</span></div>
+        <span class="cell-text">Monitoring en route avec alertes. Pas de recalcul dynamique continu document&eacute; en cours de voyage.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Routes et speed recalcul&eacute;s automatiquement. Forecast m&eacute;t&eacute;o mis &agrave; jour toutes les 6h. Notifications alertes. ZeroNorth Onboard pour le capitaine.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">RPM &amp; Speed Optimisation
+        <span class="feat-sub">Recommandation vitesse et r&eacute;gime moteur en temps r&eacute;el</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">RPM Mode int&eacute;gr&eacute;. Recommandations speed + r&eacute;gime selon &eacute;tat mer, vent, tirant d'eau, bas&eacute;es sur le digital twin.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Speed optimization inclus (constant power strategy). Intuit&eacute; depuis les donn&eacute;es m&eacute;t&eacute;o et perf, pas du digital twin physique.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Optimal Speed Routing disponible dans SPOS. Focus m&eacute;t&eacute;o + voyage constraints.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Dynamic speed scheduling inclus dans le voyage plan. Bas&eacute; sur m&eacute;t&eacute;o + contraintes CP.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Speed recommendations continues. Notifications ajustements speed/route. Fuel models ML.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Trim Optimisation
+        <span class="feat-sub">Recommandation assiette navire pour r&eacute;duire la r&eacute;sistance</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">Recommandation trim continue selon conditions. Module d&eacute;di&eacute; int&eacute;gr&eacute; au digital twin physique.</span>
+      </td>
+      <td class="comp-col"><div class="icon-wrap"><span class="icon">&#x274C;</span></div><span class="cell-text">Non mentionn&eacute; dans l'offre publique.</span></td>
+      <td class="comp-col"><div class="icon-wrap"><span class="icon">&#x274C;</span></div><span class="cell-text">Non mentionn&eacute; dans l'offre publique.</span></td>
+      <td class="comp-col"><div class="icon-wrap"><span class="icon">&#x274C;</span></div><span class="cell-text">Non mentionn&eacute; dans l'offre publique.</span></td>
+      <td class="comp-col"><div class="icon-wrap"><span class="icon">&#x274C;</span></div><span class="cell-text">Non mentionn&eacute; dans l'offre publique.</span></td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Optimisation multi-objectifs
+        <span class="feat-sub">Fuel + &eacute;missions + TCE + s&eacute;curit&eacute; + horaire simultan&eacute;s</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">Algorithme qui &eacute;quilibre tous les KPIs simultan&eacute;ment sur base physique. Pas de trade-off manuel.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Multi-objectifs revendiqu&eacute; : fuel, safety, schedule, &eacute;missions. "Right balance" entre objectifs. Pas de physique navire sous-jacente.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Principalement m&eacute;t&eacute;o + fuel + ETA. Optimisation commerciale plus limit&eacute;e.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Fuel + weather + d&eacute;clarations. Monitoring multi-KPIs mais optimisation simultan&eacute;e limit&eacute;e.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Multi-objectifs : voyage, vessel, bunker, &eacute;missions. Fort sur l'angle commercial (TCE, charterparty, bunker procurement).</span>
+      </td>
+    </tr>
+
+    <!-- CAT 3 -->
+    <tr class="cat-row"><td colspan="6">Plateforme &amp; utilisateurs</td></tr>
+
+    <tr class="data-row">
+      <td class="feat">Interface capitaine (onboard)
+        <span class="feat-sub">UI d&eacute;di&eacute;e &agrave; bord, utilis&eacute;e pour d&eacute;cisions voyage</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">&gt;90% adoption</span></div>
+        <span class="cell-text">Con&ccedil;u pour le pont. Recommandations actionnables bas&eacute;es sur la physique r&eacute;elle du navire. Capitaines utilisateurs actifs.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">s-Planner : outil onboard d&eacute;di&eacute;, 5600+ navires &eacute;quip&eacute;s. Support 24/7 route analysts. Adoption r&eacute;elle mais usage historiquement m&eacute;t&eacute;o-centr&eacute;.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">SPOS onboard disponible. Percu comme outil m&eacute;t&eacute;o plut&ocirc;t que d&eacute;cision op&eacute;rationnelle. Interface moins intuitive selon retours march&eacute;.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Interface HTML basique (MIRROR) pour noon reports. Fonctionne offline. Pas orientee decision voyage temps r&eacute;el pour le capitaine.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">ZeroNorth Onboard (2023) : browser-based, acc&egrave;s temps r&eacute;el, notifications speed/route. Live VOP pour capitaine. Adopti croissante (Maersk Tankers, etc.).</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Shore User Platform
+        <span class="feat-sub">Interface fleet manager / op&eacute;rateur</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">Vue flotte compl&egrave;te : performance temps r&eacute;el, alertes, rapports voyage par navire.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">s-Insight : dashboard fleet complet (voyage, hull, engine, systems). Tr&egrave;s fort, 75 000 voyages/an support&eacute;s.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Fleetguard : vessel & weather monitoring. Int&eacute;gration avec suite ABB (OCTOPUS, etc.).</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Fleet management complet : data viz, alertes, performance analysis hull/moteur. Maress 2.0 lanc&eacute; d&eacute;c. 2025 pour ~700 navires offshore.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Dashboard flotte complet. Fort sur l'angle commercial : bunker procurement, charterparty, CII management. Single pane for owners, charterers, operators.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Reporting &amp; conformit&eacute;
+        <span class="feat-sub">CII, EU ETS, rapports voyage</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Natif</span></div>
+        <span class="cell-text">Rapports voyage d&eacute;taill&eacute;s avec KPIs fuel, &eacute;missions, performance vs. mod&egrave;le.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Fort sur compliance. &Eacute;missions monitoring, CII, reporting int&eacute;gr&eacute;. Bunker management &eacute;galement.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Reporting voyage + monitoring fleet. API pour int&eacute;gration tiers.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">EU-ETS module d&eacute;di&eacute;. Reporting voyage complet. Forte expertise fuel testing / d&eacute;carbonisation (VPS core business).</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">Tr&egrave;s fort : CII, EU ETS, bunker procurement, v&eacute;rification &eacute;missions avec class society (partenariat 2025). Compliance = un point fort majeur.</span>
+      </td>
+    </tr>
+
+    <!-- CAT 4 -->
+    <tr class="cat-row"><td colspan="6">D&eacute;ploiement &amp; support</td></tr>
+
+    <tr class="data-row">
+      <td class="feat">SaaS cloud-native
+        <span class="feat-sub">Aucun hardware requis &agrave; bord</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">Z&eacute;ro hardware</span></div>
+        <span class="cell-text">100% cloud. Accessible ship-to-shore. Pas de serveur, pas de retrofitting.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">SaaS, mais HFD n&eacute;cessite hardware tiers (Danelec, Kongsberg, Alfa Laval) pour la partie sensor data.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">SPOS SaaS disponible. Historiquement bundl&eacute; avec &eacute;quipements ABB. La partie HFD reste d&eacute;pendante du hardware.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="cell-text">SaaS. MIRROR fonctionne offline. Pas de hardware sp&eacute;cifique requis pour les fonctions core.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">SaaS core. "ZeroNorth Onboard" hardware requis pour la collecte HFD (lanc&eacute; 2024). Fonctions base accessibles sans hardware.</span>
+      </td>
+    </tr>
+
+    <tr class="data-row">
+      <td class="feat">Onboarding rapide
+        <span class="feat-sub">D&eacute;lai mise en service + formation &eacute;quipage</span>
+      </td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span><span class="chip chip-yes">24h / 30 min</span></div>
+        <span class="cell-text">Setup navire en 24h. Formation capitaine en 30 min. Pas de projet d'impl&eacute;mentation.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Onboarding relativement rapide pour le SaaS. Installation hardware HFD = projet additionnel avec partenaires.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Variable selon configuration. H&eacute;ritage ABB peut impliquer des d&eacute;pendances &eacute;quipement.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Quelques semaines pour configuration compl&egrave;te voyage management. MIRROR (noon reports) rapide &agrave; d&eacute;ployer.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Platform enterprise : onboarding typ. plusieurs semaines. ZeroNorth Onboard hardware = d&eacute;lai additionnel.</span>
+      </td>
+    </tr>
+
+    <!-- CAT 5 -->
+    <tr class="cat-row"><td colspan="6">Impact mesur&eacute;</td></tr>
+
+    <tr class="data-row">
+      <td class="feat">&Eacute;conomies carburant &amp; &eacute;missions document&eacute;es</td>
+      <td class="syroco-col">
+        <div class="icon-wrap"><span class="icon">&#x2705;</span></div>
+        <span class="kpi">5&ndash;25 % / voyage</span>
+        <span class="cell-text">Moyenne ~10 %. Valid&eacute; en production sur flotte r&eacute;elle. ROI mesurable d&egrave;s le 1er voyage.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">0,6 Mt fuel &eacute;conomis&eacute;es sur 75 000 voyages en 2024 (StormGeo). Pas de % par voyage publi&eacute; officiellement.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text">Gains non chiffr&eacute;s publiquement par ABB SPOS. H&eacute;ritage weather routing ~2-5%.</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text"><strong>3&ndash;5 %</strong> de fuel savings revendiqu&eacute;s par VPS BOSS officiellement (site vpsveritas.com).</span>
+      </td>
+      <td class="comp-col">
+        <div class="icon-wrap"><span class="icon">&#x26A1;</span></div>
+        <span class="cell-text"><strong>3&ndash;10 %</strong> de fuel savings revendiqu&eacute;s (site zeronorth.com). Fort sur l'angle commercial / TCE.</span>
+      </td>
+    </tr>
+
+  </tbody>
+</table>
+</div>
+
+<p class="note" style="background:#fff;border-radius:8px;padding:14px 18px;box-shadow:0 2px 8px -2px rgba(8,30,67,0.10);border:1px solid var(--border);font-size:11px;color:var(--ink-muted);">
+  <strong>Note m&eacute;thodologique :</strong> Ce tableau est bas&eacute; sur les sources publiques des concurrents (sites officiels, communiqu&eacute;s de presse, juin 2026) crois&eacute;es avec les battlecards internes Syroco. Les positions concurrentes &eacute;voluent rapidement &mdash; notamment StormGeo (partenariat Bearing AI juin 2025, int&eacute;gration Alfa Laval juin 2026) et ZeroNorth (HFD ao&ucirc;t 2025, ZeroNorth Onboard 2024). &Agrave; r&eacute;viser r&eacute;guli&egrave;rement.
+</p>
+
+<footer>
+  <span><span class="brand-tag">Syroco</span> &mdash; Competitive Battlecards / Confidentiel &mdash; usage interne &amp; client</span>
+  <span>Sources v&eacute;rifi&eacute;es : stormgeo.com, new.abb.com, vpsveritas.com, zeronorth.com &mdash; Juin 2026</span>
+</footer>
+
+</body>
+</html>
